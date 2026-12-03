@@ -156,12 +156,93 @@ dialog.vault::backdrop { background: var(--bg); }
 :root[data-theme="dark"] .pdfv-page canvas { filter: none; }
 @media (max-width: 700px) { .pdfv-page::after { display: none; } }
 
-.vx-doc { max-width: 42rem; margin: 0 auto; font-size: 1.04rem; line-height: 1.7; }
-.vx-doc h1, .vx-doc h2, .vx-doc h3 { margin: 1.8rem 0 0.7rem; }
-.vx-doc h1 { font-size: 2.2rem; font-variation-settings: "SOFT" 100, "WONK" 1; }
+/* documents (markdown, notebooks, word files), set like the rest of the site */
+.vx-doc { max-width: 50rem; margin: 0 auto; font-size: 1.02rem; line-height: 1.66; color: var(--ink); overflow-wrap: break-word; }
+.vx-doc > :first-child { margin-top: 0; }
+.vx-doc p { margin: 0 0 1em; }
+.vx-doc strong { font-weight: 600; color: var(--ink); }
+.vx-doc a { text-decoration: underline; text-decoration-color: var(--line-2); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.vx-doc a:hover { text-decoration-color: var(--ink); }
+.vx-doc h1, .vx-doc h2, .vx-doc h3, .vx-doc h4 { margin: 2rem 0 0.7rem; font-weight: 600; letter-spacing: -0.01em; }
+.vx-doc h1 {
+  font-size: clamp(2.1rem, 1.5rem + 1.8vw, 2.75rem); font-weight: 500; line-height: 1.08; letter-spacing: -0.02em;
+  font-variation-settings: "SOFT" 100, "WONK" 1; margin-bottom: 0.9rem;
+}
+.vx-doc > h1:first-child + p { font-size: 1.12em; line-height: 1.55; color: var(--ink-2); max-width: 40rem; margin-bottom: 0; }
+.vx-doc h2 { position: relative; font-size: 1.42rem; margin: 3.4rem 0 0.35rem; padding-top: 1.05rem; border-top: 1px solid var(--line-2); }
+.vx-doc h2::before { content: ""; position: absolute; top: -1px; left: 0; width: 2.4rem; border-top: 2px solid var(--red); }
+.vx-doc h3 { font-size: 1.14rem; line-height: 1.3; margin: 1.5rem 0 0.6rem; padding-top: 1.35rem; border-top: 1px solid var(--line); }
+.vx-doc h2 + h3 { border-top: 0; padding-top: 0; }
+.vx-doc h4 { font-size: 1em; font-style: italic; margin: 1.4rem 0 0.4rem; }
+.vx-doc h2 code, .vx-doc h3 code { font-size: 0.78em; vertical-align: 0.06em; }
+.vx-doc .vx-dek { color: var(--ink-3); font-size: 0.92em; margin: 0 0 1.1rem; }
 .vx-doc img { max-width: 100%; }
-.vx-doc table { border-collapse: collapse; font-family: var(--ui); font-size: 0.88rem; }
-.vx-doc td, .vx-doc th { border: 1px solid var(--line); padding: 0.3rem 0.6rem; }
+.vx-doc hr { border: 0; text-align: center; margin: 2.4rem 0; }
+.vx-doc hr::after { content: "*   *   *"; white-space: pre; color: var(--ink-3); }
+
+.vx-doc ul, .vx-doc ol { padding-left: 1.35em; margin: 0 0 1.1em; }
+.vx-doc li { margin: 0 0 0.35em; padding-left: 0.15em; }
+.vx-doc li > ul, .vx-doc li > ol { margin: 0.35em 0 0.2em; }
+.vx-doc li::marker { color: var(--ink-3); }
+.vx-doc ol li::marker { font-variant-numeric: lining-nums; }
+
+.vx-doc code {
+  font-family: var(--mono); font-size: 0.78em; font-variant-ligatures: none; color: var(--ink);
+  background: var(--code-bg); border-radius: 4px; padding: 0.1em 0.38em; overflow-wrap: anywhere;
+}
+.vx-doc pre code { background: none; border: 0; border-radius: 0; padding: 0; font-size: inherit; overflow-wrap: normal; }
+
+.vx-doc blockquote {
+  margin: 1.4rem 0 1.6rem; padding: 0.85rem 1.15rem; color: var(--ink-2); font-size: 0.95em;
+  background: var(--bg-2); border-left: 2px solid var(--red); border-radius: 0 8px 8px 0;
+}
+.vx-doc blockquote > :last-child { margin-bottom: 0; }
+
+/* tables: booktabs rules, no boxes; wide ones scroll on their own */
+.vx-tablewrap { overflow-x: auto; margin: 1.1rem 0 1.5rem; -webkit-overflow-scrolling: touch; }
+.vx-doc table { width: 100%; border-collapse: collapse; font-size: 0.93em; line-height: 1.45; font-variant-numeric: lining-nums; border-top: 1.5px solid var(--ink); border-bottom: 1.5px solid var(--ink); }
+.vx-doc th {
+  text-align: left; font-weight: 400; font-variant: small-caps; text-transform: lowercase; letter-spacing: 0.06em; color: var(--ink-3);
+  padding: 0.5rem 1.2rem 0.4rem 0; border-bottom: 1px solid var(--ink); white-space: nowrap;
+}
+.vx-doc td { padding: 0.62rem 1.2rem 0.62rem 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+.vx-doc th:last-child, .vx-doc td:last-child { padding-right: 0; }
+.vx-doc tbody tr:last-child td { border-bottom: 0; }
+.vx-dated td:first-child { color: var(--red); font-weight: 600; white-space: nowrap; font-variant-numeric: lining-nums tabular-nums; }
+
+/* key–value rows ("**Key:** value" lists) and status tags */
+.vx-kv { display: grid; grid-template-columns: 5.2rem minmax(0, 1fr); align-items: baseline; gap: 0.45rem 1.1rem; margin: 0 0 1.4rem; font-variant-numeric: lining-nums; }
+.vx-kv > div { display: contents; }
+.vx-kv dt { font-variant: all-small-caps; letter-spacing: 0.07em; color: var(--ink-3); font-size: 0.95em; }
+.vx-kv dd { margin: 0; min-width: 0; color: var(--ink-2); }
+.vx-kv dd ul { list-style: none; padding: 0; margin: 0; }
+.vx-kv dd li { position: relative; padding-left: 1rem; margin: 0 0 0.2rem; }
+.vx-kv dd li:last-child { margin-bottom: 0; }
+.vx-kv dd li::before { content: ""; position: absolute; left: 0; top: 0.82em; width: 0.45rem; border-top: 1px solid var(--line-2); }
+.vx-kv dd em { color: var(--ink-3); }
+.vx-kv [data-k^="file"] dd { color: var(--ink-3); font-size: 0.92em; }
+.vx-kv .vx-pill {
+  display: inline-block; margin-right: 0.2em; padding: 0 0.5em 0.06em; border: 1px solid currentColor; border-radius: 4px;
+  font-size: 0.9em; font-weight: 600; line-height: 1.45; letter-spacing: 0.05em; font-variant: all-small-caps;
+  vertical-align: 0.06em; white-space: nowrap; color: var(--ink-2);
+}
+.vx-kv .vx-pill[data-tone="go"] { color: var(--red); background: color-mix(in srgb, var(--red) 9%, transparent); }
+.vx-kv .vx-pill[data-tone="idle"] { color: var(--ink-3); border-style: dashed; }
+@media (max-width: 600px) {
+  .vx-stage--doc { padding: 1.6rem 1rem 3rem; }
+  .vx-kv { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .vx-kv dt { margin-top: 0.6rem; }
+  .vx-kv > div:first-child dt { margin-top: 0; }
+  .vx-doc table { min-width: 30rem; }
+  .vx-doc table.vx-dated { min-width: 0; }
+  .vx-dated thead { display: none; }
+  .vx-dated, .vx-dated tbody, .vx-dated tr, .vx-dated td { display: block; }
+  .vx-dated tr { padding: 0.65rem 0; border-bottom: 1px solid var(--line); }
+  .vx-dated tbody tr:last-child { border-bottom: 0; }
+  .vx-dated td, .vx-dated tbody tr:last-child td { padding: 0; border: 0; }
+  .vx-dated td + td { margin-top: 0.15rem; }
+  .vx-dated td:last-child { color: var(--ink-2); }
+}
 .vx-doc pre, .vx-code { background: var(--code-bg); border: 1px solid var(--line); border-radius: 12px; padding: 1rem 1.2rem; overflow-x: auto; font-family: var(--mono); font-size: 0.8rem; line-height: 1.6; }
 .vx-code { max-width: 60rem; margin: 0 auto; white-space: pre-wrap; word-break: break-word; }
 .vx-media { display: grid; place-items: center; min-height: 100%; padding: 1.5rem; }

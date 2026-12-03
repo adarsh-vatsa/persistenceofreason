@@ -177,6 +177,50 @@
     const safe = src.replace(/\$\$[\s\S]+?\$\$|\$[^\s$](?:[^$\n]*?[^\s$\\])?\$/g, (m) => `\u0000${stash.push(m) - 1}\u0000`);
     node.innerHTML = marked.parse(safe).replace(/\u0000(\d+)\u0000/g, (_, i) => stash[i].replace(/&/g, '&amp;').replace(/</g, '&lt;'));
     if (stash.length) (await lib.katex())(node, { delimiters: [{ left: '$$', right: '$$', display: true }, { left: '$', right: '$', display: false }], throwOnError: false });
+    typeset(node);
+  }
+
+  // Light typesetting for rendered markdown, driven by plain conventions in the source:
+  //   tables scroll inside a wrapper, and a table whose first column is "When"/"Date" sets that column as dates;
+  //   a paragraph set wholly in italics becomes a dek under its heading;
+  //   a list whose every item opens with "**Key:**" becomes key–value rows, and a "Status:" row
+  //   turns its leading bold word into a small status tag.
+  function typeset(node) {
+    const firstNode = (n) => { let c = n.firstChild; while (c && c.nodeType === 3 && !c.textContent.trim()) c = c.nextSibling; return c; };
+    for (const t of node.querySelectorAll('table')) {
+      const wrap = el('div', { className: 'vx-tablewrap' });
+      t.replaceWith(wrap);
+      wrap.append(t);
+      if (/^(when|date|deadline|due)\b/i.test(t.querySelector('th')?.textContent.trim() || '')) t.classList.add('vx-dated');
+    }
+    for (const p of node.querySelectorAll('p')) {
+      const kids = [...p.childNodes].filter((n) => n.nodeType !== 3 || n.textContent.trim());
+      if (kids.length === 1 && kids[0].nodeName === 'EM') p.classList.add('vx-dek');
+    }
+    const isKey = (li) => { const s = firstNode(li); return s?.nodeName === 'STRONG' && /:$/.test(s.textContent.trim()); };
+    for (const ul of node.querySelectorAll('ul')) {
+      const items = [...ul.children];
+      if (!items.length || !items.every(isKey)) continue;
+      const dl = el('dl', { className: 'vx-kv' });
+      for (const li of items) {
+        const s = firstNode(li), key = s.textContent.trim().replace(/:$/, '');
+        const dd = el('dd');
+        while (s.nextSibling) dd.append(s.nextSibling);
+        if (dd.firstChild?.nodeType === 3) dd.firstChild.textContent = dd.firstChild.textContent.replace(/^\s+/, '');
+        const row = el('div', {}, el('dt', { textContent: key }), dd);
+        row.dataset.k = key.toLowerCase();
+        const tag = /^(status|state)$/i.test(key) && firstNode(dd);
+        if (tag?.nodeName === 'STRONG') {
+          const word = tag.textContent.trim().replace(/[.:]$/, '');
+          tag.textContent = word;
+          tag.className = 'vx-pill';
+          tag.dataset.tone = /^(ready|submitted|accepted|published)/i.test(word) ? 'go' : /^(parked|paused|on hold|dropped)/i.test(word) ? 'idle' : 'wip';
+          if (tag.nextSibling?.nodeType === 3) tag.nextSibling.textContent = tag.nextSibling.textContent.replace(/^\s*[—–:-]\s*/, ' ');
+        }
+        dl.append(row);
+      }
+      ul.replaceWith(dl);
+    }
   }
 
   // ---------- state + dialog ----------

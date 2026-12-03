@@ -48,6 +48,18 @@ async function encrypt(key, data) {
 const TEXTY = new Set(('txt md markdown log tex bib py js mjs ts tsx jsx java c h cpp rs go rb jl r sh yaml yml toml ' +
   'json jsonl csv tsv xml sql lean v smt2 cedar css scss rst org html htm').split(' '));
 const clean = (s) => s.replace(/\s+/g, ' ').trim();
+// markdown → plain text for excerpts and search: drops tags, heading marks, table rules, bullets and emphasis
+const plainMd = (s) => s
+  .replace(/<!--[\s\S]*?-->|<(script|style)[\s\S]*?<\/\1>|<[^>]+>/g, ' ')
+  .replace(/^[ \t]{0,3}#{1,6}[ \t]+/gm, '')
+  .replace(/^[ \t]*:?-{3,}:?([ \t]*\|[ \t]*:?-{3,}:?)*[ \t]*$|^[ \t]*\|[ \t]*:?-{3,}.*$/gm, '')
+  .replace(/^[ \t]*\||\|[ \t]*$/gm, '')
+  .replace(/[ \t]*\|[ \t]*/g, ' · ')
+  .replace(/^[ \t]*>[ \t]?/gm, '')
+  .replace(/^[ \t]*(?:[-*+]|\d+\.)[ \t]+/gm, '')
+  .replace(/\*\*|__|`/g, '')
+  .replace(/\*([^*\n]+)\*/g, '$1')
+  .replace(/\\([\\`*_{}[\]()#+\-.!~|$])/g, '$1');
 
 async function extract(rel, bytes) {
   const ext = path.extname(rel).slice(1).toLowerCase();
@@ -75,8 +87,13 @@ async function extract(rel, bytes) {
     if (TEXTY.has(ext)) {
       let t = bytes.toString('utf8');
       if (ext === 'html' || ext === 'htm') t = t.replace(/<(script|style)[\s\S]*?<\/\1>/g, ' ').replace(/<[^>]+>/g, ' ');
-      const title = ext === 'md' || ext === 'markdown' ? (t.match(/^#\s+(.+)$/m)?.[1] || '') : '';
-      return { title: clean(title), text: clean(t).slice(0, 400_000) };
+      const md = ext === 'md' || ext === 'markdown';
+      const title = md ? (t.match(/^#\s+(.+)$/m)?.[1] || '') : '';
+      if (!md) return { title: '', text: clean(t).slice(0, 400_000) };
+      const plain = plainMd(t);
+      // the excerpt comes from the first paragraph of prose, not from whatever follows the title
+      const lead = plain.split(/\n\s*\n/).map(clean).find((x) => x && x !== clean(title) && /[.!?]$/.test(x)) || '';
+      return { title: clean(title), text: clean(plain).slice(0, 400_000), md: true, lead };
     }
   } catch (e) {
     console.warn(`  could not read text from ${rel} (${e.message}), it will still be sealed`);
@@ -85,8 +102,8 @@ async function extract(rel, bytes) {
 }
 
 function excerptOf(t) {
-  const all = t.pages ? t.pages.join(' ') : t.text || '';
-  const abs = /\babstract\b[.:\s]*/i.exec(all);
+  const all = t.lead || (t.pages ? t.pages.join(' ') : t.text || '');
+  const abs = t.md ? null : /\babstract\b[.:\s]*/i.exec(all);
   const from = abs && abs.index < 4000 ? abs.index + abs[0].length : 0;
   let s = all.slice(from, from + 400);
   if (!abs && t.title && s.startsWith(t.title)) s = s.slice(t.title.length);
