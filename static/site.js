@@ -99,11 +99,12 @@
   const archive = $('.archive');
   if (archive) {
     const text = $('[data-filter-text]');
+    const slugTag = (s) => s.toLowerCase().trim().replace(/[^\p{L}\p{N}\s-]/gu, '').replace(/\s+/g, '-');
     const params = new URLSearchParams(location.search);
     let status = params.get('status') || '';
-    let tag = params.get('tag') || '';
+    let tag = params.get('tag') ? slugTag(params.get('tag')) : '';
     const groups = { status: $('[data-filter-status]'), tag: $('[data-filter-tag]') };
-    const apply = () => {
+    const apply = (syncUrl = true) => {
       const q = text.value.trim().toLowerCase();
       let shown = 0;
       $$('.row', archive).forEach((r) => {
@@ -117,15 +118,18 @@
       $('[data-empty]', archive).hidden = shown > 0;
       groups.status && $$('.chip', groups.status).forEach((c) => c.classList.toggle('is-on', c.dataset.v === status));
       groups.tag && $$('.chip', groups.tag).forEach((c) => c.classList.toggle('is-on', c.dataset.v === tag));
-      const u = new URL(location.href);
-      status ? u.searchParams.set('status', status) : u.searchParams.delete('status');
-      tag ? u.searchParams.set('tag', tag) : u.searchParams.delete('tag');
-      history.replaceState(null, '', u);
+      if (syncUrl) {
+        const u = new URL(location.href);
+        status ? u.searchParams.set('status', status) : u.searchParams.delete('status');
+        tag ? u.searchParams.set('tag', tag) : u.searchParams.delete('tag');
+        const next = u.pathname + u.search + u.hash;
+        if (next !== location.pathname + location.search + location.hash) history.replaceState(null, '', next);
+      }
     };
     groups.status?.addEventListener('click', (e) => { const c = e.target.closest('.chip'); if (c) { status = c.dataset.v; apply(); } });
     groups.tag?.addEventListener('click', (e) => { const c = e.target.closest('.chip'); if (c) { tag = tag === c.dataset.v ? '' : c.dataset.v; apply(); } });
-    text.addEventListener('input', apply);
-    apply();
+    text.addEventListener('input', () => apply(false));
+    apply(true);
   }
 
   // ---------- search index (shared by palette + previews) ----------

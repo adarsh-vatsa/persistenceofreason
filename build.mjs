@@ -24,8 +24,11 @@ const CONFIG = path.join(ROOT, 'site.config.mjs');
 const read = (p) => fs.readFileSync(p, 'utf8');
 const esc = (s = '') => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const today = () => new Date().toISOString().slice(0, 10);
-const slugify = (s) => s.toLowerCase().replace(/<[^>]+>/g, '').replace(/&[a-z]+;/g, '')
-  .replace(/[^\p{L}\p{N}\s-]/gu, '').trim().replace(/\s+/g, '-').slice(0, 60) || 'section';
+const slugify = (s) => {
+  const raw = s.toLowerCase().replace(/<[^>]+>/g, '').replace(/&[a-z]+;/g, '')
+    .replace(/[^\p{L}\p{N}\s-]/gu, '').trim().replace(/\s+/g, '-');
+  return (raw.length > 60 ? raw.slice(0, 60).replace(/-[^-]*$/, '') : raw).replace(/-+$/, '') || 'section';
+};
 const stripTags = (html) => html.replace(/<(script|style)[\s\S]*?<\/\1>/g, ' ').replace(/<[^>]+>/g, ' ')
   .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
   .replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\s+/g, ' ').trim();
@@ -256,7 +259,7 @@ const monthYear = (d) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', 
 const statusWord = (k) => (k ? `<span class="st">${STATUS[k].label}</span>` : '');
 
 function postRow(p) {
-  return `<li class="row" data-status="${p.status || ''}" data-tags="${esc(p.tags.join(' '))}" data-text="${esc((p.title + ' ' + (p.summary || '') + ' ' + p.tags.join(' ')).toLowerCase())}">
+  return `<li class="row" data-status="${p.status || ''}" data-tags="${esc(p.tags.map(slugify).join(' '))}" data-text="${esc((p.title + ' ' + (p.summary || '') + ' ' + p.tags.join(' ')).toLowerCase())}">
       <a href="${postHref(p)}"><span class="t">${esc(p.title)}${statusWord(p.status)}</span><span class="lead"></span><time class="r" datetime="${p.date}">${monthYear(p.date)}</time></a>
       ${p.summary ? `<span class="s">${esc(p.summary)}</span>` : ''}
     </li>`;
@@ -341,7 +344,7 @@ function postBody(p, newer, older, backlinks) {
   <header class="titleblock">
     <h1>${esc(p.title)}</h1>
     <p class="byline">${esc(CFG.author)}</p>
-    <p class="post-meta"><time datetime="${p.date}">${fmtDate(p.date)}</time>${p.status ? `<span class="st">${STATUS[p.status].label}</span>` : ''}<span>${p.minutes} min</span>${p.tags.map((t) => `<a href="/writing/?tag=${encodeURIComponent(t)}">#${esc(t)}</a>`).join('')}</p>
+    <p class="post-meta"><time datetime="${p.date}">${fmtDate(p.date)}</time>${p.status ? `<span class="st">${STATUS[p.status].label}</span>` : ''}<span>${p.minutes} min</span>${p.tags.map((t) => `<a href="/writing/?tag=${slugify(t)}">#${esc(t)}</a>`).join('')}</p>
   </header>
   <div class="cornell cn-prose-wrap">
     ${hasToc ? `<nav class="toc" aria-label="Contents"><details><summary>Contents</summary>
@@ -373,7 +376,7 @@ function archiveBody(posts, tags) {
       <button type="button" class="chip is-on" data-v="">all</button>
       ${Object.entries(STATUS).map(([k, st]) => `<button type="button" class="chip" data-v="${k}" title="${esc(st.blurb)}">${st.label}</button>`).join('')}
     </div>
-    ${tags.length ? `<div class="filter-group" data-filter-tag>${tags.map(([t]) => `<button type="button" class="chip" data-v="${esc(t)}">#${esc(t)}</button>`).join('')}</div>` : ''}
+    ${tags.length ? `<div class="filter-group" data-filter-tag>${tags.map(([t]) => `<button type="button" class="chip" data-v="${slugify(t)}">#${esc(t)}</button>`).join('')}</div>` : ''}
   </div>`, { cls: 'cn-filters' })}
   ${years.map((y) => `<div data-year>${row(`<span class="num">${y}</span>`, `<ol class="toclist">${posts.filter((p) => p.date.startsWith(y)).map(postRow).join('')}</ol>`)}</div>`).join('')}
   ${posts.length ? '' : '<p class="empty">Nothing here yet.</p>'}

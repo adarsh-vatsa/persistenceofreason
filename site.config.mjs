@@ -18,7 +18,7 @@ export default {
 
   links: [
     { label: 'Email', href: 'mailto:avatsa@stevens.edu', icon: 'mail', text: 'avatsa@stevens.edu' },
-    { label: 'Scholar', href: 'https://scholar.google.com/citations?user=OBiz9FQAAAAJ&hl=en', icon: 'scholar', text: 'Google Scholar profile' },
+    { label: 'Scholar', href: 'https://scholar.google.com/citations?user=OBiz9FQAAAAJ', icon: 'scholar', text: 'Google Scholar profile' },
     { label: 'GitHub', href: 'https://github.com/adarsh-vatsa', icon: 'github', text: 'github.com/adarsh-vatsa' },
     { label: 'Feed', href: '/feed.xml', icon: 'rss', text: 'RSS' },
   ],

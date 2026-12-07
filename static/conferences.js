@@ -71,10 +71,20 @@
   const saved = store.get() || {};
   const params = new URLSearchParams(location.search);
   const listParam = (k) => (params.has(k) ? params.get(k).split(',').filter(Boolean) : null);
+  const valid = (xs, allow) => (Array.isArray(xs) ? xs.filter((x) => allow.includes(x)) : null);
+  const paramAreasList = listParam('areas');
+  const paramHideList = listParam('hide');
+  const paramCoreList = listParam('core');
+  const paramAreas = paramAreasList
+    ? (valid(paramAreasList, ALL_AREAS).length ? valid(paramAreasList, ALL_AREAS) : null)
+    : paramHideList
+      ? ALL_AREAS.filter((a) => !paramHideList.includes(a))
+      : null;
+  const paramCore = paramCoreList && valid(paramCoreList, CORE).length ? valid(paramCoreList, CORE) : null;
   const state = {
-    view: VIEWS.includes(params.get('view')) ? params.get('view') : saved.view || 'deadlines',
-    areas: new Set(listParam('areas') || saved.areas || ALL_AREAS),
-    core: new Set(listParam('core') || saved.core || CORE),
+    view: VIEWS.includes(params.get('view')) ? params.get('view') : VIEWS.includes(saved.view) ? saved.view : 'deadlines',
+    areas: new Set(paramAreas || valid(saved.areas, ALL_AREAS) || ALL_AREAS),
+    core: new Set(paramCore || valid(saved.core, CORE) || CORE),
     q: params.get('q') || '',
     est: saved.est ?? true,
     events: saved.events ?? false,
@@ -82,12 +92,7 @@
   };
   const save = () => {
     store.set({ view: state.view, areas: [...state.areas], core: [...state.core], est: state.est, events: state.events, sort: state.sort });
-    const u = new URL(location.href);
-    u.searchParams.set('view', state.view);
-    state.areas.size === ALL_AREAS.length ? u.searchParams.delete('areas') : u.searchParams.set('areas', [...state.areas].join(','));
-    state.core.size === CORE.length ? u.searchParams.delete('core') : u.searchParams.set('core', [...state.core].join(','));
-    state.q ? u.searchParams.set('q', state.q) : u.searchParams.delete('q');
-    history.replaceState(null, '', u);
+    if (location.search) history.replaceState(null, '', location.pathname + location.hash);
   };
 
   const coreOk = (c) => state.core.has(c || 'none');
